@@ -44,7 +44,7 @@ jobs:
         run: |
           pnpm i
           pnpm exec prisma generate
-          pnpm dlx prisma migrate deploy
+          pnpm exec prisma migrate deploy
           pnpm run cleanBuild
 
   docker:
