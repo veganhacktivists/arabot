@@ -11,6 +11,7 @@ NETWORK="arabot-smoke-test"
 POSTGRES_CONTAINER="arabot-smoke-postgres"
 REDIS_CONTAINER="arabot-smoke-redis"
 BOT_CONTAINER="arabot-smoke-bot"
+DATABASE_URL="postgresql://arabot:arabot@${POSTGRES_CONTAINER}:5432/arabot"
 
 cleanup() {
   docker rm -f "$BOT_CONTAINER" "$POSTGRES_CONTAINER" "$REDIS_CONTAINER" >/dev/null 2>&1 || true
@@ -34,11 +35,6 @@ if [[ "$node_version" != "$EXPECTED_NODE_VERSION"* ]]; then
 fi
 echo "OK: Node ${node_version}"
 
-if ! docker run --rm --entrypoint sh "$IMAGE" -c 'test -f dist/index.js && grep -q "model User" node_modules/.prisma/client/schema.prisma'; then
-  fail "compiled bot or generated Prisma client missing from the image"
-fi
-echo "OK: dist/index.js and generated Prisma client present"
-
 docker network create "$NETWORK" >/dev/null
 docker run -d --name "$POSTGRES_CONTAINER" --network "$NETWORK" \
   -e POSTGRES_USER=arabot -e POSTGRES_PASSWORD=arabot -e POSTGRES_DB=arabot \
@@ -46,7 +42,7 @@ docker run -d --name "$POSTGRES_CONTAINER" --network "$NETWORK" \
 docker run -d --name "$REDIS_CONTAINER" --network "$NETWORK" redis:7 >/dev/null
 
 for attempt in $(seq 1 30); do
-  if docker exec "$POSTGRES_CONTAINER" pg_isready -U arabot -d arabot >/dev/null 2>&1; then
+  if docker exec "$POSTGRES_CONTAINER" pg_isready -h localhost -U arabot -d arabot >/dev/null 2>&1; then
     break
   fi
   if [[ "$attempt" == 30 ]]; then
@@ -55,8 +51,15 @@ for attempt in $(seq 1 30); do
   sleep 1
 done
 
+# The bot only queries the database after a Discord login, so load the Prisma query engine here.
+if ! docker run --rm --network "$NETWORK" -e DATABASE_URL="$DATABASE_URL" --entrypoint node "$IMAGE" \
+  -e 'new (require("@prisma/client").PrismaClient)().$queryRaw`SELECT 1`.then(() => process.exit(0))'; then
+  fail "Prisma Client could not query the database"
+fi
+echo "OK: Prisma Client ran SELECT 1"
+
 docker run -d --name "$BOT_CONTAINER" --network "$NETWORK" \
-  -e DATABASE_URL="postgresql://arabot:arabot@${POSTGRES_CONTAINER}:5432/arabot" \
+  -e DATABASE_URL="$DATABASE_URL" \
   -e REDIS_HOST="$REDIS_CONTAINER" -e REDIS_PORT=6379 \
   -e DEFAULT_PREFIX='?' -e DISCORD_TOKEN=not-a-real-token \
   "$IMAGE" >/dev/null
@@ -80,11 +83,12 @@ if [[ "$logs" != *"All migrations have been successfully applied"* ]]; then
 fi
 echo "OK: Prisma migrations applied"
 
-if [[ "$logs" == *"Cannot find module"* ]]; then
-  fail "a module is missing from the image"
+# Sapphire logs a command or listener that fails to load and carries on to the login.
+if [[ "$logs" == *"Error when loading"* ]]; then
+  fail "a command or listener failed to load"
 fi
+echo "OK: every command and listener loaded"
 
-# Sapphire loads every command and listener before it sends the token to Discord.
 if [[ "$logs" != *"An invalid token was provided"* ]]; then
   fail "bot did not reach the Discord login (exit code ${exit_code})"
 fi
