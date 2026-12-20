@@ -1,6 +1,6 @@
 [phases.setup]
 aptPkgs = ['...', 'libssl3']
-nixOverlays = ['...', 'https://github.com/veganhacktivists/nixpkgs-nodejs-overlay/archive/5e89683d2ae72be2bb6747a695fff42ffde6e524.tar.gz']
+nixOverlays = ['...', 'https://github.com/veganhacktivists/nixpkgs-nodejs-overlay/archive/f113b17d8ecee69e7b0f372c0d3c5931340a09c9.tar.gz']
 
 
 [phases.build]
