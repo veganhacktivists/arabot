@@ -6,7 +6,7 @@
 set -euo pipefail
 
 IMAGE="${IMAGE:-arabot:smoke-test}"
-EXPECTED_NODE_VERSION="v24.22."
+EXPECTED_NODE_VERSION="v24.24."
 NETWORK="arabot-smoke-test"
 POSTGRES_CONTAINER="arabot-smoke-postgres"
 REDIS_CONTAINER="arabot-smoke-redis"

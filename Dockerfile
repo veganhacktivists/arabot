@@ -1,4 +1,4 @@
-FROM node:24.22-trixie-slim AS base
+FROM node:24.24-trixie-slim AS base
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME:$PATH"
 RUN corepack enable
@@ -14,7 +14,7 @@ COPY . .
 RUN pnpm exec prisma generate
 RUN pnpm run build
 
-FROM node:24.22-trixie-slim
+FROM node:24.24-trixie-slim
 # openssl lets Prisma detect the OpenSSL version for its engines.
 # tini forwards SIGTERM to node, which ignores it when it runs as PID 1.
 RUN apt-get update \
