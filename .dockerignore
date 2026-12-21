@@ -1,6 +1,10 @@
+.git
+.github
 .idea
 dist
 node_modules
 npm-debug.log
 .env
+.env.*
 *.md
+docs

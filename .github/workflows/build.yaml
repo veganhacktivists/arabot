@@ -46,3 +46,13 @@ jobs:
           pnpm exec prisma generate
           pnpm exec prisma migrate deploy
           pnpm run cleanBuild
+
+  docker:
+    name: Docker Image Smoke Test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build and test the Docker image
+        run: ./scripts/docker-smoke-test.sh
